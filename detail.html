@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Course Detail - Bootcamp</title>
+  <meta name="description" content="View course details, schedule, and enroll in your next learning experience.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app"></div>
+  <script src="data.js"></script>
+  <script src="components.js"></script>
+
+  <script>
+    
+    var params = new URLSearchParams(window.location.search);
+    var courseId = params.get('id') || '1'; 
+    
+    var course = null;
+    for (var i = 0; i < courses.length; i++) {
+      if (courses[i].id === courseId) {
+        course = courses[i];
+        break;
+      }
+    }
+
+    if (!course) {
+      course = courses[0];
+    }
+
+    var scheduleOptions = [
+      { label: 'Monday - Wednesday', times: ['Morning 9:00 AM - 11:00 AM', 'Afternoon 2:00 PM - 4:00 PM', 'Evening 6:00 PM - 8:00 PM'] },
+      { label: 'Tuesday - Thursday', times: ['Morning 9:00 AM - 11:00 AM', 'Afternoon 2:00 PM - 4:00 PM', 'Evening 6:00 PM - 8:00 PM'] },
+      { label: 'Friday - Saturday', times: ['Afternoon 2:00 PM - 4:00 PM', 'Evening 6:00 PM - 8:00 PM'] },
+      { label: 'Weekend Only', times: ['Morning 9:00 AM - 11:00 AM', 'Afternoon 2:00 PM - 4:00 PM'] }
+    ];
+
+    var sessionLibrary = [
+      { label: 'Online', modifier: 0, icon: ICONS.monitor, seats: { 'Morning 9:00 AM - 11:00 AM': 8, 'Afternoon 2:00 PM - 4:00 PM': 6, 'Evening 6:00 PM - 8:00 PM': 5 }, location: 'Online' },
+      { label: 'In-Person', modifier: 50, icon: ICONS.users, seats: { 'Morning 9:00 AM - 11:00 AM': 4, 'Afternoon 2:00 PM - 4:00 PM': 3, 'Evening 6:00 PM - 8:00 PM': 2 }, location: 'Tbilisi, Chavchavadze St. 30' },
+      { label: 'Hybrid', modifier: 30, icon: ICONS.users, seats: { 'Morning 9:00 AM - 11:00 AM': 5, 'Afternoon 2:00 PM - 4:00 PM': 4, 'Evening 6:00 PM - 8:00 PM': 3 }, location: 'Tbilisi, Chavchavadze St. 30' }
+    ];
+
+    var selSchedule = scheduleOptions[0].label;
+    var selTime = scheduleOptions[0].times[0];
+    var selSession = sessionLibrary[0].label;
+
+    function getEnrolledCourse() {
+      return getUserCourses().find(function(item) { return item.id === course.id; });
+    }
+
+    function getAvailableTimes() {
+      var match = scheduleOptions.find(function(item) { return item.label === selSchedule; });
+      return match ? match.times : scheduleOptions[0].times;
+    }
+
+    function getAvailableSessions() {
+      return sessionLibrary.filter(function(session) {
+        return session.seats[selTime] > 0;
+      });
+    }
+
+    function calculatePrice() {
+      var session = sessionLibrary.find(function(item) { return item.label === selSession; });
+      return course.price + (session ? session.modifier : 0);
+    }
+
+    function getConflictText() {
+      var enrolled = getUserCourses();
+      var conflict = enrolled.find(function(item) {
+        return item.id !== course.id && item.schedule && item.schedule.days === selSchedule && item.schedule.time === selTime;
+      });
+      return conflict ? 'You are already enrolled in "' + conflict.title + '" with the same schedule: ' + conflict.schedule.days + ' at ' + conflict.schedule.time + '.' : '';
+    }
+
+    function selectSchedule(value) {
+      selSchedule = value;
+      selTime = getAvailableTimes()[0];
+      selSession = getAvailableSessions()[0].label;
+      render();
+    }
+
+    function selectTime(value) {
+      selTime = value;
+      selSession = getAvailableSessions()[0].label;
+      render();
+    }
+
+    function selectSession(value) {
+      selSession = value;
+      render();
+    }
+
+    function showConflictModal(text, callback) {
+      var modal = document.getElementById('conflictModal');
+      if (!modal) return;
+      document.getElementById('conflictText').textContent = text;
+      var button = document.getElementById('conflictContinueBtn');
+      button.onclick = function() {
+        closeModal('conflictModal');
+        if (typeof callback === 'function') callback();
+      };
+      modal.classList.add('show');
+    }
+
+    function enrollInCourse() {
+      if (!isAuthorized()) {
+        openModal('loginModal');
+        return;
+      }
+      if (!isProfileComplete()) {
+        openModal('profileModal');
+        return;
+      }
+      if (!selSchedule || !selTime || !selSession) {
+        alert('Please choose a schedule, time slot, and session type.');
+        return;
+      }
+      var conflictText = getConflictText();
+      var proceed = function() {
+        var session = sessionLibrary.find(function(item) { return item.label === selSession; });
+        var enrolled = getUserCourses();
+        if (!getEnrolledCourse()) {
+          enrolled.push({
+            id: course.id,
+            title: course.title,
+            image: course.image,
+            instructor: course.instructor,
+            category: course.category,
+            progress: 0,
+            schedule: {
+              days: selSchedule,
+              time: selTime,
+              type: selSession,
+              location: session.location
+            },
+            price: calculatePrice()
+          });
+          setUserCourses(enrolled);
+        }
+        alert('Course enrolled successfully!');
+        render();
+      };
+      if (conflictText) {
+        showConflictModal(conflictText + ' Are you sure you want to continue?', proceed);
+      } else {
+        proceed();
+      }
+    }
+
+    function completeCourse() {
+      var enrolled = getUserCourses();
+      var courseEntry = enrolled.find(function(item) { return item.id === course.id; });
+      if (!courseEntry) return;
+      courseEntry.progress = 100;
+      setUserCourses(enrolled);
+      alert('Congratulations! You\'ve completed ' + course.title + '! 🎉');
+      render();
+    }
+
+    function retakeCourse() {
+      var enrolled = getUserCourses();
+      var courseEntry = enrolled.find(function(item) { return item.id === course.id; });
+      if (!courseEntry) return;
+      courseEntry.progress = 0;
+      setUserCourses(enrolled);
+      render();
+    }
+
+    function render() {
+      var enrolledCourse = getEnrolledCourse();
+      var scheduleHTML = '';
+      for (var i = 0; i < scheduleOptions.length; i++) {
+        var item = scheduleOptions[i];
+        var isActive = selSchedule === item.label;
+        scheduleHTML += '<button class="schedule-option ' + (isActive ? 'active' : '') + '" onclick="selectSchedule(\'' + item.label + '\')">' + item.label + '</button>';
+      }
+      var timeOptions = getAvailableTimes();
+      var timeHTML = '';
+      for (var i = 0; i < timeOptions.length; i++) {
+        var option = timeOptions[i];
+        var isActive = selTime === option;
+        timeHTML += '<button class="timeslot-option ' + (isActive ? 'active' : '') + '" onclick="selectTime(\'' + option + '\')">' + option + '</button>';
+      }
+      var sessionHTML = '';
+      var sessionList = getAvailableSessions();
+      for (var i = 0; i < sessionList.length; i++) {
+        var session = sessionList[i];
+        var isActive = selSession === session.label;
+        var seats = session.seats[selTime];
+        var isFull = seats <= 0;
+        sessionHTML += '<button class="session-option ' + (isActive ? 'active' : '') + (isFull ? ' disabled' : '') + '" ' + (isFull ? 'disabled' : 'onclick="selectSession(\'' + session.label + '\')"') + '>' + session.icon + '<span>' + session.label + '</span>' +
+          '<p class="seats">' + (isFull ? 'Fully Booked' : seats + ' Seats Available') + '</p>' +
+          (seats > 0 && seats < 5 ? '<p class="warning-text">Only ' + seats + ' seats left!</p>' : '') +
+        '</button>';
+      }
+      var totalPrice = calculatePrice();
+      var priceHTML = '<div class="price-row total"><span class="label">Total Price</span><span class="amount">$' + totalPrice + '</span></div>' +
+                      '<div class="price-row sub"><span>Base Price</span><span>$' + course.price + '</span></div>' +
+                      '<div class="price-row sub"><span>Session Type</span><span>' + (totalPrice - course.price === 0 ? 'Included' : '+$' + (totalPrice - course.price)) + '</span></div>';
+      var rightColumn = '';
+      if (enrolledCourse) {
+        rightColumn = '<div class="enroll-panel">' +
+          '<div class="enroll-section"><h3>Course Progress</h3><div class="progress-bar progress-bar-lg"><div class="progress-bar-fill" style="width:' + enrolledCourse.progress + '%"></div></div><p>' + enrolledCourse.progress + '% Complete</p></div>' +
+          '<div class="enroll-section"><h3>Selected Schedule</h3><p>' + enrolledCourse.schedule.days + '</p><p>' + enrolledCourse.schedule.time + '</p><p>' + enrolledCourse.schedule.type + '</p><p>' + enrolledCourse.schedule.location + '</p></div>' +
+          (enrolledCourse.progress < 100 ? '<button class="btn btn-primary btn-full btn-lg" onclick="completeCourse()">Complete Course</button>' : '<div class="course-completed">Completed ✓</div><div class="course-completed-note">Course Completed! 🎉</div><button class="btn btn-outline btn-full btn-lg" onclick="retakeCourse()">Retake Course</button>') +
+          '</div>';
+      } else {
+        rightColumn = '<div class="enroll-panel">' +
+          '<div class="enroll-section"><div class="enroll-section-header">' + ICONS.calendar + ' <h3>Weekly Schedule</h3></div><div class="schedule-grid">' + scheduleHTML + '</div></div>' +
+          '<div class="enroll-section"><div class="enroll-section-header">' + ICONS.clock + ' <h3>Time Slot</h3></div><div class="timeslot-list">' + timeHTML + '</div></div>' +
+          '<div class="enroll-section"><div class="enroll-section-header">' + ICONS.monitor + ' <h3>Session Type</h3></div><div class="session-grid">' + sessionHTML + '</div></div>' +
+          '<div class="price-breakdown">' + priceHTML + '</div>' +
+          '<button class="btn btn-primary btn-full btn-lg" onclick="enrollInCourse()">Enroll Now</button>' +
+          '</div>';
+      }
+      document.getElementById('app').innerHTML = renderNavbar(isAuthorized()) +
+        '<main class="container" style="padding-top:32px;padding-bottom:32px">' +
+          '<div class="breadcrumb"><a href="index.html">Home</a> &gt; <a href="browse.html">Browse</a> &gt; <span class="current">' + course.category + '</span></div>' +
+          '<h1 style="font-size:24px;font-weight:700;margin-bottom:32px">' + course.title + '</h1>' +
+          '<div class="detail-layout">' +
+            '<div>' +
+              '<div class="detail-image"><img src="' + course.image + '" alt="' + course.title + '"></div>' +
+              '<div class="detail-meta"><div class="rating">' + ICONS.star + ' ' + course.rating + '</div><span class="muted">' + course.instructor + '</span><span class="muted">24 Students</span></div>' +
+              '<div class="detail-description"><h2>Course Description</h2><p>' + course.description + '</p></div>' +
+              '<p class="detail-creator">Created by <a href="#">' + course.instructor + '</a></p>' +
+            '</div>' +
+            rightColumn +
+          '</div>' +
+        '</main>' +
+
+
+
+        renderFooter() +
+        renderModals();
+    }
+
+    render();
+  </script>
+</body>
+</html>

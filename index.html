@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bootcamp - Start Learning Today</title>
+  <meta name="description" content="Your learning journey starts here. Browse expert-led courses in development, design, and more.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app"></div>
+  <script src="data.js"></script>
+  <script src="components.js"></script>
+
+  <script>
+    var currentSlide = 0;
+    setInterval(function() {
+      currentSlide = (currentSlide + 1) % heroSlides.length;
+      updateSlider();
+    }, 5000);
+    function prevSlide() {
+      currentSlide = (currentSlide - 1 + heroSlides.length) % heroSlides.length;
+      updateSlider();
+    }
+
+    function nextSlide() {
+      currentSlide = (currentSlide + 1) % heroSlides.length;
+      updateSlider();
+    }
+
+    
+    function goToSlide(index) {
+      currentSlide = index;
+      updateSlider();
+    }
+
+    
+    function updateSlider() {
+      var slide = heroSlides[currentSlide];
+      
+      
+      document.getElementById('heroSlide').className = 'hero-slide ' + slide.gradient;
+      document.getElementById('heroTitle').textContent = slide.title;
+      document.getElementById('heroSubtitle').textContent = slide.subtitle;
+      document.getElementById('heroCta').textContent = slide.cta;
+      
+      
+      var dots = document.querySelectorAll('.hero-dot');
+      for (var i = 0; i < dots.length; i++) {
+        if (i === currentSlide) {
+          dots[i].classList.add('active');
+        } else {
+          dots[i].classList.remove('active');
+        }
+      }
+    }
+    
+
+
+
+    var slide = heroSlides[0];
+    
+    
+
+    var continueLearning = courses.slice(0, 3); 
+    var startLearning = courses.slice(0, 3);   
+
+    function renderContinueLearningSection() {
+      if (!isAuthorized()) {
+        var lockedCards = '';
+        for (var i = 0; i < 3; i++) {
+          lockedCards += `
+            <div class="locked-card">
+              <div class="locked-card-icon">🔒</div>
+              <h3>Sign in to track your learning progress</h3>
+              <p>Unlock your course progress and continue where you left off.</p>
+              <button class="btn btn-primary btn-sm" onclick="openModal('loginModal')">Log In</button>
+            </div>`;
+        }
+        return `
+          <section>
+            <div class="section-header">
+              <div>
+                <h2>Continue Learning</h2>
+                <p>Sign in to continue your learning journey</p>
+              </div>
+            </div>
+            <div class="locked-grid">${lockedCards}</div>
+          </section>`;
+      }
+
+      var enrolled = getUserCourses();
+      if (enrolled.length === 0) {
+        return `
+          <section>
+            <div class="section-header">
+              <div>
+                <h2>Continue Learning</h2>
+                <p>Your learning journey starts here.</p>
+              </div>
+            </div>
+            <div class="locked-card no-courses">
+              <h3>No enrolled courses yet</h3>
+              <p>Enroll in a course to track progress and continue learning.</p>
+              <a href="browse.html" class="btn btn-primary btn-sm">Browse Courses</a>
+            </div>
+          </section>`;
+      }
+
+      var enrolledCards = '';
+      for (var i = 0; i < Math.min(enrolled.length, 4); i++) {
+        var course = enrolled[i];
+        enrolledCards += `
+          <a href="detail.html?id=${course.id}" class="course-card-small">
+            <img src="${course.image}" alt="${course.title}">
+            <div class="course-card-small-content">
+              <p class="instructor">${course.instructor}</p>
+              <h4>${course.title}</h4>
+              <span class="category-tag">${course.category}</span>
+              <div class="progress-bar">
+                <div class="progress-bar-fill" style="width:${course.progress || 0}%"></div>
+              </div>
+              <p class="progress-label">${course.progress || 0}% Complete</p>
+            </div>
+          </a>`;
+      }
+
+      return `
+        <section>
+          <div class="section-header">
+            <div>
+              <h2>Continue Learning</h2>
+              <p>Pick up where you left off</p>
+            </div>
+            <a href="enrolled.html">See All</a>
+          </div>
+          <div class="course-grid-small">${enrolledCards}</div>
+        </section>`;
+    }
+    
+
+    var dotsHTML = '';
+    for (var i = 0; i < heroSlides.length; i++) {
+      dotsHTML += '<button class="hero-dot ' + (i === 0 ? 'active' : '') + '" onclick="goToSlide(' + i + ')"></button>';
+    }
+
+    
+    var startCardsHTML = '';
+    for (var i = 0; i < startLearning.length; i++) {
+      startCardsHTML += renderCourseCard(startLearning[i]);
+    }
+
+    
+    document.getElementById('app').innerHTML = 
+      renderNavbar(isAuthorized()) +
+      '<main class="container" style="padding-top:32px;padding-bottom:32px">' +
+        '<div style="display:flex;flex-direction:column;gap:40px">' +
+
+          '<!-- HERO SLIDER -->' +
+          '<div class="hero-slider">' +
+            '<div id="heroSlide" class="hero-slide ' + slide.gradient + '">' +
+              '<div class="hero-content">' +
+                '<h1 id="heroTitle">' + slide.title + '</h1>' +
+                '<p id="heroSubtitle">' + slide.subtitle + '</p>' +
+                '<a href="browse.html" class="btn btn-primary" id="heroCta">' + slide.cta + '</a>' +
+              '</div>' +
+            '</div>' +
+            '<div class="hero-arrows">' +
+              '<button class="hero-arrow" onclick="prevSlide()">' + ICONS.chevronLeft + '</button>' +
+              '<button class="hero-arrow" onclick="nextSlide()">' + ICONS.chevronRight + '</button>' +
+            '</div>' +
+            '<div class="hero-dots">' + dotsHTML + '</div>' +
+          '</div>' +
+
+          renderContinueLearningSection() +
+
+          '<!-- START LEARNING TODAY SECTION -->' +
+          '<section>' +
+            '<div class="section-header">' +
+              '<div>' +
+                '<h2>Start Learning Today</h2>' +
+                '<p>Choose from our most popular courses and begin your journey</p>' +
+              '</div>' +
+            '</div>' +
+            '<div class="course-grid">' + startCardsHTML + '</div>' +
+          '</section>' +
+
+        '</div>' +
+      '</main>' +
+      renderFooter() +
+      renderModals();
+  </script>
+</body>
+</html>

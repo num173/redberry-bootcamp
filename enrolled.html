@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Enrolled C
+    
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+  <div id="app"></div>
+
+  <script src="data.js"></script>
+  <script src="components.js"></script>
+
+  <script>
+    function renderEnrolledPage() {
+      window.renderPage = renderEnrolledPage;
+      document.getElementById('app').innerHTML = renderNavbar(isAuthorized(), 'enrolled');
+      var html = '<main class="container" style="padding:32px 0">';
+      html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:32px">';
+      html += '<h1 style="font-size:24px">Enrolled Courses</h1>';
+
+      if (!isAuthorized()) {
+        html += '</div>';
+        html += '<div class="locked-card no-courses">';
+        html += '<h3>Log in to view your enrolled courses</h3>';
+        html += '<p>Your learning journey starts here. Sign in and continue learning.</p>';
+        html += '<button class="btn btn-primary btn-sm" onclick="openModal(\'loginModal\')">Log In</button>';
+        html += '</div>';
+      } else {
+        var enrolledCourses = getUserCourses();
+        html += '<span style="font-size:14px;color:#71717A">Total: ' + enrolledCourses.length + '</span>';
+        html += '</div>';
+        if (enrolledCourses.length === 0) {
+          html += '<div class="locked-card no-courses">';
+          html += '<h3>Your learning journey starts here!</h3>';
+          html += '<p>Browse courses to get started and enroll in your first class.</p>';
+          html += '<a href="browse.html" class="btn btn-primary btn-sm">Browse Courses</a>';
+          html += '</div>';
+        } else {
+          enrolledCourses.forEach(function(course) {
+            html += '<div class="enrolled-card">';
+            html += '<img src="' + course.image + '" alt="' + course.title + '">';
+            html += '<div class="enrolled-card-content">';
+            html += '<div>';
+            html += '<div class="enrolled-card-meta">';
+            html += '<span>Instructor ' + course.instructor + '</span>';
+            html += '<span>' + ICONS.star + ' ' + (course.rating || '4.8') + '</span>';
+            html += '</div>';
+            html += '<h3>' + course.title + '</h3>';
+            html += '<div class="enrolled-card-schedule">';
+            html += '<span>' + ICONS.calendar + ' ' + course.schedule.days + '</span>';
+            html += '<span>' + ICONS.clock + ' ' + course.schedule.time + '</span>';
+            html += '<span>' + ICONS.monitor + ' ' + course.schedule.type + '</span>';
+            html += '<span>' + ICONS.mapPin + ' ' + course.schedule.location + '</span>';
+            html += '</div>';
+            html += '</div>';
+            html += '<div style="margin-top:12px">';
+            html += '<p style="font-size:12px;margin-bottom:6px">' + (course.progress || 0) + '% Complete</p>';
+            html += '<div class="progress-bar progress-bar-lg"><div class="progress-bar-fill" style="width:' + (course.progress || 0) + '%"></div></div>';
+            html += '<a href="detail.html?id=' + course.id + '" class="btn btn-outline btn-sm">View</a>';
+            html += '</div></div></div>';
+          });
+        }
+      }
+      html += '</main>';
+      html += renderFooter();
+      html += renderModals();
+      document.getElementById('app').innerHTML = html;
+    }
+
+    renderEnrolledPage();
+  </script>
+</body>
+</html>

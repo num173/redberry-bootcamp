@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Browse Courses - Bootcamp</title>
+  <meta name="description" content="Browse and filter all available courses. Find the perfect course for your learning goals.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app"></div>
+  <script src="data.js"></script>
+  <script src="components.js"></script>
+
+  <script>
+    var selectedCategories = [];
+    var selectedTopics = [];
+    var selectedInstructors = [];
+    
+    
+    var sortBy = "newest";
+    var showSort = false;     
+    var page = 1;            
+    var perPage = 10;         
+
+    
+    var instructors = [];
+    for (var i = 0; i < courses.length; i++) {
+      var instructor = courses[i].instructor;
+      if (instructors.indexOf(instructor) === -1) {
+        instructors.push(instructor);
+      }
+    }
+
+    
+    var sortOptions = [
+      { label: "Newest First", value: "newest" },
+      { label: "Price: Low to High", value: "price-asc" },
+      { label: "Price: High to Low", value: "price-desc" },
+      { label: "Most Popular", value: "rating" },
+      { label: "Title: A-Z", value: "title" }
+    ];
+
+    function getAvailableTopics() {
+      if (selectedCategories.length === 0) {
+        return topics.slice();
+      }
+      return topics.filter(function(topic) {
+        return selectedCategories.indexOf(topicCategoryMap[topic]) > -1;
+      });
+    }
+
+    
+    function toggleFilter(arr, val) {
+      var idx = arr.indexOf(val);
+      if (idx > -1) {
+        arr.splice(idx, 1);
+      } else {
+        arr.push(val);      
+      }
+      page = 1; 
+      renderPage();
+    }
+    
+
+    function toggleCategory(cat) {
+      toggleFilter(selectedCategories, cat);
+      var availableTopics = getAvailableTopics();
+      selectedTopics = selectedTopics.filter(function(topic) {
+        return availableTopics.indexOf(topic) > -1;
+      });
+    }
+    function toggleTopic(topic) { toggleFilter(selectedTopics, topic); }
+    function toggleInstructor(ins) { toggleFilter(selectedInstructors, ins); }
+
+    
+    function clearAll() {
+      selectedCategories = [];
+      selectedTopics = [];
+      selectedInstructors = [];
+      page = 1;
+      renderPage();
+    }
+
+    
+    function setSort(val) {
+      sortBy = val;
+      showSort = false;
+      renderPage();
+    }
+
+
+    function toggleSortMenu() {
+      showSort = !showSort;
+      renderPage();
+    }
+
+
+    function goPage(p) {
+      page = p;
+      renderPage();
+      window.scrollTo(0, 0); 
+    }
+
+    
+
+
+
+    function getFiltered() {
+      
+      var result = courses.slice();
+      
+      
+      if (selectedCategories.length > 0) {
+        result = result.filter(function(c) {
+          return selectedCategories.indexOf(c.category) > -1;
+        });
+      }
+      
+      
+      if (selectedTopics.length > 0) {
+        result = result.filter(function(c) {
+          return selectedTopics.indexOf(c.topic) > -1;
+        });
+      }
+      
+      
+      if (selectedInstructors.length > 0) {
+        result = result.filter(function(c) {
+          return selectedInstructors.indexOf(c.instructor) > -1;
+        });
+      }
+      
+      
+      switch(sortBy) {
+        case "price-asc":
+          result.sort(function(a, b) { return a.price - b.price; });
+          break;
+        case "price-desc":
+          result.sort(function(a, b) { return b.price - a.price; });
+          break;
+        case "rating":
+          result.sort(function(a, b) { return b.rating - a.rating; });
+          break;
+        case "title":
+          result.sort(function(a, b) { return a.title.localeCompare(b.title); });
+          break;
+      }
+      
+      return result;
+    }
+    
+
+
+    function renderPage() {
+      var filtered = getFiltered();
+      var totalPages = Math.ceil(filtered.length / perPage);
+      
+      
+      var start = (page - 1) * perPage;
+      var end = start + perPage;
+      var paginated = filtered.slice(start, end);
+      
+      
+      var hasFilters = selectedCategories.length > 0 || selectedTopics.length > 0 || selectedInstructors.length > 0;
+      
+      
+      var currentSortLabel = "Newest First";
+      for (var i = 0; i < sortOptions.length; i++) {
+        if (sortOptions[i].value === sortBy) {
+          currentSortLabel = sortOptions[i].label;
+          break;
+        }
+      }
+
+      
+      var categoriesHTML = '';
+      for (var i = 0; i < categories.length; i++) {
+        var cat = categories[i];
+        var isActive = selectedCategories.indexOf(cat) > -1;
+        categoriesHTML += '<button class="filter-tag ' + (isActive ? 'active' : '') + '" onclick="toggleCategory(\'' + cat + '\')">' + (isActive ? '✓ ' : '') + cat + '</button>';
+      }
+
+      
+      var topicsHTML = '';
+      var visibleTopics = getAvailableTopics();
+      for (var i = 0; i < visibleTopics.length; i++) {
+        var topic = visibleTopics[i];
+        var isActive = selectedTopics.indexOf(topic) > -1;
+        topicsHTML += '<button class="filter-tag ' + (isActive ? 'active' : '') + '" onclick="toggleTopic(\'' + topic + '\')">' + topic + '</button>';
+      }
+
+      
+      var instructorsHTML = '';
+      for (var i = 0; i < instructors.length; i++) {
+        var ins = instructors[i];
+        var isChecked = selectedInstructors.indexOf(ins) > -1;
+        instructorsHTML += '<label><input type="checkbox" ' + (isChecked ? 'checked' : '') + ' onchange="toggleInstructor(\'' + ins + '\')"><div class="instructor-avatar">' + ins.charAt(0) + '</div>' + ins + '</label>';
+      }
+
+      
+      var sortOptionsHTML = '';
+      for (var i = 0; i < sortOptions.length; i++) {
+        var opt = sortOptions[i];
+        sortOptionsHTML += '<button class="' + (sortBy === opt.value ? 'active' : '') + '" onclick="setSort(\'' + opt.value + '\')">' + opt.label + '</button>';
+      }
+
+      
+      var courseCardsHTML = '';
+      for (var i = 0; i < paginated.length; i++) {
+        courseCardsHTML += renderCourseCard(paginated[i]);
+      }
+
+      
+      var paginationHTML = '';
+      if (totalPages > 1) {
+        paginationHTML = '<div class="pagination">';
+        paginationHTML += '<button class="page-btn" onclick="goPage(' + (page - 1) + ')" ' + (page === 1 ? 'disabled' : '') + '>‹</button>';
+        for (var p = 1; p <= totalPages; p++) {
+          paginationHTML += '<button class="page-btn ' + (p === page ? 'active' : '') + '" onclick="goPage(' + p + ')">' + p + '</button>';
+        }
+        paginationHTML += '<button class="page-btn" onclick="goPage(' + (page + 1) + ')" ' + (page === totalPages ? 'disabled' : '') + '>›</button>';
+        paginationHTML += '</div>';
+      }
+
+      
+      document.getElementById('app').innerHTML = 
+        renderNavbar(isAuthorized(), 'browse') +
+        '<main class="container" style="padding-top:32px;padding-bottom:32px">' +
+          '<div class="breadcrumb"><a href="index.html">Home</a> &gt; <span class="current">Browse</span></div>' +
+          '<div class="browse-layout">' +
+            
+            '<!-- SIDEBAR FILTERS -->' +
+            '<aside class="browse-sidebar">' +
+              '<div class="filter-header">' +
+                '<h2>Filters</h2>' +
+                (hasFilters ? '<button class="filter-clear" onclick="clearAll()">Clear All Filters ✕</button>' : '') +
+              '</div>' +
+              '<div class="filter-summary">' +
+                (hasFilters ? (selectedCategories.length + selectedTopics.length + selectedInstructors.length) + ' filters active' : 'No filters active') +
+              '</div>' +
+              '<div class="filter-section">' +
+                '<h3>Categories</h3>' +
+                '<div class="filter-tags">' + categoriesHTML + '</div>' +
+              '</div>' +
+              '<div class="filter-section">' +
+                '<h3>Topics</h3>' +
+                '<div class="filter-tags">' + topicsHTML + '</div>' +
+              '</div>' +
+              '<div class="filter-section">' +
+                '<h3>Instructor</h3>' +
+                '<div class="filter-instructor">' + instructorsHTML + '</div>' +
+              '</div>' +
+            '</aside>' +
+
+            '<!-- MAIN CONTENT -->' +
+            '<div class="browse-main">' +
+              '<div class="browse-header">' +
+                '<p class="count">' + (filtered.length ? 'Showing ' + filtered.length + ' courses' : 'No courses found') + '</p>' +
+                '<div class="sort-dropdown">' +
+                  '<button class="sort-btn" onclick="toggleSortMenu()">Sort By: ' + currentSortLabel + ' ▾</button>' +
+                  '<div class="sort-menu ' + (showSort ? 'show' : '') + '">' + sortOptionsHTML + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="course-grid">' + courseCardsHTML + '</div>' +
+              paginationHTML +
+            '</div>' +
+          '</div>' +
+        '</main>' +
+        renderFooter() +
+        renderModals();
+    }
+
+    
+    renderPage();
+  </script>
+</body>
+</html>
